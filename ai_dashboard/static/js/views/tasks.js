@@ -13,6 +13,8 @@ const TASK_STATUS = {
   ops_required: { label: "Needs Ops action", tone: "attention" },
   ended: { label: "Run ended", tone: "todo" },
   pr: { label: "PR open", tone: "review" },
+  pr_merged: { label: "PR merged", tone: "done" },
+  pr_closed: { label: "PR closed", tone: "todo" },
   done: { label: "Done", tone: "done" },
   deployed: { label: "Deployed", tone: "deployed" },
   stopped: { label: "Stopped", tone: "todo" },
@@ -70,6 +72,9 @@ let taskProgress = { deployed: {}, deployable: [], closed: [] };  // from the da
 
 // The agent's stage, plus "deployed", which only the dashboard can see.
 function taskStage(task) {
+  if (task.stage === "pr" && ["closed", "merged"].includes(task.terminal_pr_state)) {
+    return `pr_${task.terminal_pr_state}`;
+  }
   return task.stage === "done" && task.id in taskProgress.deployed ? "deployed" : task.stage;
 }
 
@@ -490,7 +495,7 @@ function taskActions(task) {
       });
     }));
   }
-  if (task.stage === "pr" && task.can_fix_conflicts === true && task.pr_url) {
+  if (taskStage(task) === "pr" && task.can_fix_conflicts === true && task.pr_url) {
     actions.push(taskConflictButton(task));
   }
   if (canReopenTask(task)) actions.push(reopenButton(task));
@@ -513,7 +518,8 @@ function taskActions(task) {
     }));
   }
   const notes = [];
-  if (taskConflictFix?.task_id === task.id && taskConflictFix.status) {
+  if (taskConflictFix?.task_id === task.id && taskConflictFix.status &&
+      !(task.terminal_pr_state && taskConflictFix.status === "failed")) {
     notes.push(el("div", `Conflict fix: ${taskConflictFix.status}`, "card-note"));
     if (taskConflictFix.message) notes.push(el("div", taskConflictFix.message, "card-note"));
   }
