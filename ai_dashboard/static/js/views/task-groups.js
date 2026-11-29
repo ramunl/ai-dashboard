@@ -52,7 +52,7 @@ function taskGroupSummary(group) {
   for (const task of group.subtasks) {
     if (["done", "deployed"].includes(taskStage(task))) continue;
     const label = task.stage === "todo" && task.waiting_for ? "waiting"
-      : (TASK_STATUS[task.stage] || { label: task.stage || "Unknown" }).label.toLowerCase();
+      : (TASK_STATUS[taskStage(task)] || { label: task.stage || "Unknown" }).label.toLowerCase();
     counts.set(label, (counts.get(label) || 0) + 1);
   }
   for (const [label, count] of counts) notes.push(`${count} ${label}`);

@@ -74,6 +74,18 @@ test("button is available inside the split task's Subtasks page", async t => {
   assert.deepEqual(p.posts, [{ action: "fix_task_conflicts", args: { task: task.id } }]);
 });
 
+test("a terminal PR shows its actual state and hides Solve conflicts on the task card", async t => {
+  const p = await page(t);
+  p.snapshot.merge_conflict = { task_id: task.id, status: "failed", message: "Previous failure" };
+  for (const state of ["merged", "closed"]) {
+    p.snapshot.tasks = [{ ...task, terminal_pr_state: state }];
+    await p.refresh();
+    assert.equal(p.w.document.querySelector("article.task .task-status").textContent, `PR ${state}`);
+    assert.equal(p.button("Solve conflicts"), undefined);
+    assert.ok(!p.w.document.querySelector("article.task").textContent.includes("Previous failure"));
+  }
+});
+
 test("old snapshots, missing PR URLs and completed tasks hide the control", async t => {
   const p = await page(t);
   for (const changes of [ { can_fix_conflicts: undefined }, { can_fix_conflicts: false },
