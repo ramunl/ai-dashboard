@@ -44,7 +44,7 @@ class CodingStopActionTests(unittest.IsolatedAsyncioTestCase):
             app=self.app,
         )
         request.text = AsyncMock(
-            return_value=json.dumps({"action": "stop_work", "args": args})
+            return_value=json.dumps({"action": "stop_run", "args": args})
         )
         route = await self.app.router.resolve(request)
         with patch.object(
@@ -59,7 +59,7 @@ class CodingStopActionTests(unittest.IsolatedAsyncioTestCase):
         request_id = json.loads(response.text)["id"]
         request = json.loads((self.inbox / f"{request_id}.json").read_text())
         self.assertEqual(request["id"], request_id)
-        self.assertEqual(request["action"], "stop_work")
+        self.assertEqual(request["action"], "stop_run")
         self.assertEqual(request["requested_by"], "coding")
         self.assertEqual(request["args"], args)
 
