@@ -228,6 +228,23 @@ class CheckTests(unittest.TestCase):
             with self.assertRaises(RequestError, msg=str(args)):
                 check({"action": action, "args": args})
 
+    def test_stop_run_accepts_only_a_32_hex_token(self) -> None:
+        token = "0123456789abcdef" * 2
+        self.assertEqual(
+            check({"action": "stop_run", "args": {"token": token}}),
+            ("stop_run", {"token": token}),
+        )
+        for args in (
+            {"token": ""},
+            {"token": "a" * 31},
+            {"token": "A" * 32},
+            {"token": token + "a"},
+            {"token": token + "\n"},
+            {"token": token, "extra": "x"},
+        ):
+            with self.assertRaises(RequestError, msg=str(args)):
+                check({"action": "stop_run", "args": args})
+
     def test_refuses_malformed(self) -> None:
         for body in (
             [],

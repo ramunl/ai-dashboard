@@ -124,8 +124,9 @@ ACTIONS: dict[str, dict] = {
     "approve_plan": {},
     "confirm_work": {},
     "cancel_pending": {},
+    # check() uses match(), so anchor the stop token at the end as well.
+    "stop_run": {"token": re.compile(r"[a-f0-9]{32}\Z")},
     "remove_queued": {"task": _TASK},
-    "stop_work": {"token": re.compile(r"[0-9a-f]{32}\Z")},
     # The only free text the dashboard sends: what to plan, build or fix. It
     # becomes the words after /plan, /implement or /bugfix, nothing else.
     "start_work": {"kind": _KINDS, "text": _TEXT},

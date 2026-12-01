@@ -295,7 +295,7 @@ const stoppableRun = (over = {}) => ({
 
 test("Now confirms the displayed implementation and sends only its stop token", async t => {
   const p = await page(t, { path: "coding", snapshot: codingSnapshot({ running: stoppableRun() }) });
-  const stop = () => buttonNamed(p, "Now", "Stop implementation");
+  const stop = () => buttonNamed(p, "Now", "Stop run");
   stop().click();
   assert.match(p.confirmations[0].message, /feature\/x.*Saved work.*queue will pause/);
   await p.refresh();
@@ -307,7 +307,7 @@ test("Now confirms the displayed implementation and sends only its stop token", 
   stop().click();
   await p.refresh();
   p.confirmations.shift().callback(true);
-  assert.deepEqual(p.posts, [{ action: "stop_work", args: { token: stopToken } }]);
+  assert.deepEqual(p.posts, [{ action: "stop_run", args: { token: stopToken } }]);
   await tick();
 });
 
@@ -328,7 +328,7 @@ test("Now hides Stop when idle or legacy and shows disabled Stopping through rec
     const stopping = buttonNamed(p, "Now", "Stopping…");
     assert.equal(stopping.disabled, true);
     stopping.click();
-    assert.equal(buttonNamed(p, "Now", "Stop implementation"), undefined);
+    assert.equal(buttonNamed(p, "Now", "Stop run"), undefined);
   }
   assert.deepEqual(p.confirmations, []);
   assert.deepEqual(p.posts, []);
@@ -336,7 +336,7 @@ test("Now hides Stop when idle or legacy and shows disabled Stopping through rec
 
 test("a Stop confirmation expires after navigation or a superseding snapshot", async t => {
   const p = await page(t, { path: "coding", snapshot: codingSnapshot({ running: stoppableRun() }) });
-  const stop = () => buttonNamed(p, "Now", "Stop implementation");
+  const stop = () => buttonNamed(p, "Now", "Stop run");
   stop().click();
   p.w.navigate("coding/projects");
   await tick();
@@ -363,7 +363,7 @@ test("Stop waits for a slow POST and reports a missing or rejected agent result"
   const p = await page(t, { path: "coding", snapshot: codingSnapshot({ running: stoppableRun() }) });
   let acknowledge;
   p.post = () => new Promise(resolve => { acknowledge = resolve; });
-  const stop = buttonNamed(p, "Now", "Stop implementation");
+  const stop = buttonNamed(p, "Now", "Stop run");
   stop.click();
   p.confirmations.shift().callback(true);
   await p.refresh();
@@ -379,10 +379,10 @@ test("Stop waits for a slow POST and reports a missing or rejected agent result"
   p.w.eval("Date.now = ((now) => () => now() + ACTION_TIMEOUT_MS + 1)(Date.now)");
   await p.refresh();
   assert.match(p.w.document.querySelector("#alert").textContent, /No answer from the coding agent/);
-  assert.equal(buttonNamed(p, "Now", "Stop implementation").disabled, false);
+  assert.equal(buttonNamed(p, "Now", "Stop run").disabled, false);
 
   p.post = async () => ({ id: "request2" });
-  buttonNamed(p, "Now", "Stop implementation").click();
+  buttonNamed(p, "Now", "Stop run").click();
   p.confirmations.shift().callback(true);
   await tick();
   p.snapshot.setup.actions = [{ id: "request2", status: "rejected", message: "Implementation ended" }];
@@ -396,11 +396,11 @@ test("Stop reports a POST timeout and restores the control", async t => {
   p.post = ({ signal }) => new Promise((resolve, reject) => {
     signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
   });
-  buttonNamed(p, "Now", "Stop implementation").click();
+  buttonNamed(p, "Now", "Stop run").click();
   p.confirmations.shift().callback(true);
   await tick();
   assert.match(p.w.document.querySelector("#alert").textContent, /Not sent: no answer within 15 s/);
-  assert.equal(buttonNamed(p, "Now", "Stop implementation").disabled, false);
+  assert.equal(buttonNamed(p, "Now", "Stop run").disabled, false);
 });
 
 test("merge conflict control confirms once and submits the PR URL", async t => {

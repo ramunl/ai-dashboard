@@ -1,12 +1,12 @@
 // Coding agent window (/coding): current run, setup, work, providers, limits.
-let codingStopAttempt = null;
+let runStopAttempt = null;
 
-function codingStopRows(running) {
+function runStopRows(running) {
   const token = running?.stop_token;
   const isStopping = running?.stopping === true;
   if (isStopping || running?.can_stop !== true || typeof token !== "string"
-    || !/^[0-9a-f]{32}$/.test(token)) {
-    codingStopAttempt = null;
+    || !/^[a-f0-9]{32}$/.test(token)) {
+    runStopAttempt = null;
     if (!isStopping) return [];
     const button = el("button", "Stopping…", "row-button work-secondary");
     button.type = "button";
@@ -16,22 +16,22 @@ function codingStopRows(running) {
 
   // The token belongs to one provider attempt. Keep its dialog across polls
   // for that attempt and retire it as soon as the capability changes.
-  if (codingStopAttempt?.token !== token || codingStopAttempt.generation !== generation) {
-    codingStopAttempt = { token, generation, confirming: false, button: null };
+  if (runStopAttempt?.token !== token || runStopAttempt.generation !== generation) {
+    runStopAttempt = { token, generation, confirming: false, button: null };
   }
-  const attempt = codingStopAttempt;
-  const key = `work:stop:${token}`;
-  const isCurrent = () => attempt === codingStopAttempt && attempt.generation === generation;
-  const button = taskButton("Stop implementation", key, "row-button work-secondary", () => {
+  const attempt = runStopAttempt;
+  const key = "work:stop-run";
+  const isCurrent = () => attempt === runStopAttempt && attempt.generation === generation;
+  const button = workButton("Stop run", key, "row-button work-secondary", () => {
     if (!isCurrent() || attempt.confirming || hasPendingActions()) return;
     attempt.confirming = true;
     attempt.button.disabled = true;
-    askConfirmation(`Stop implementation on "${running.branch}"? Saved work will be preserved and any remaining implementation queue will pause.`, (confirmed) => {
+    askConfirmation(`Stop the run on "${running.branch}"? Saved work will be preserved and any remaining implementation queue will pause.`, (confirmed) => {
       if (!isCurrent() || !attempt.confirming) return;
       attempt.confirming = false;
-      const busy = hasPendingActions();
+      const busy = hasPendingActions() || isWorkBusy;
       attempt.button.disabled = confirmed || busy;
-      if (confirmed && !busy) requestAction(key, "stop_work", { token });
+      if (confirmed && !busy) requestAction(key, "stop_run", { token });
     });
   });
   attempt.button = button;
@@ -170,12 +170,14 @@ function runOutcomeCard(outcome) {
 }
 
 function codingCards(snapshot) {
-  const stop = codingStopRows(snapshot?.running);
+  // The Work card updates the busy state shared by buttons in both cards.
+  const work = snapshot ? workCard(snapshot) : null;
+  const stop = runStopRows(snapshot?.running);
   if (!snapshot) return [card("Coding agent", muted("No data from the agent yet."))];
   return [
     card("Now", ...runningRows(snapshot.running), ...progressRows(snapshot.progress), ...stop),
     setupCard(snapshot.setup || null, snapshot),
-    workCard(snapshot),
+    work,
     ...(snapshot.merge_conflict && typeof snapshot.merge_conflict === "object"
       ? [card("Merge conflicts", ...mergeConflictRows(snapshot))] : []),
     ...runOutcomeCard(snapshot.last_run_outcome),
