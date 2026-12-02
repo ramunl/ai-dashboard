@@ -231,7 +231,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             {"ok": False, "conflict": True, "error": "Already running"},
         ]
         with patch.object(service, "deploy", AsyncMock(side_effect=answers)) as invoke:
-            payload = {"target": "ai-dashboard"}
+            payload = {"target": "home-proxy-gateway"}
             response = await self.client.post(
                 "/api/ops/deploy", json=payload, headers=_auth()
             )
@@ -240,7 +240,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                 "/api/ops/deploy", json=payload, headers=_auth()
             )
             self.assertEqual(response.status, 409)
-            invoke.assert_awaited_with("ai-dashboard")
+            invoke.assert_awaited_with("home-proxy-gateway")
 
     async def test_rollback_queued_and_conflict_responses(self) -> None:
         service = self.client.app[server.DEPLOYMENTS]

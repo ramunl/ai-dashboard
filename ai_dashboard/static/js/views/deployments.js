@@ -27,7 +27,8 @@ function deploymentStatus(target) {
 function canRollBack(target) {
   const previous = target.previous;
   return Boolean(previous && previous.commit && previous.verified_at
-    && (!target.current || previous.commit !== target.current.commit));
+    && (!target.current || previous.commit !== target.current.commit
+      || (target.name === "home-proxy-gateway" && previous.ref !== target.current.ref)));
 }
 
 function deploymentRollbackButton(target, isBusy) {
@@ -68,7 +69,8 @@ function deploymentRollbackButton(target, isBusy) {
 
 // Nothing to deploy when the running commit already is main on GitHub.
 function isUpToDate(target) {
-  return Boolean(target.latest && target.current && target.current.commit === target.latest);
+  return Boolean(target.latest && target.current && target.current.commit === target.latest
+    && (target.name !== "home-proxy-gateway" || target.current.ref !== "bootstrap"));
 }
 
 function deploymentDeployRows(target, isBusy, view) {
@@ -88,7 +90,9 @@ function deploymentDeployButton(target, isBusy, view) {
     // Reserve before showing the asynchronous Telegram confirmation dialog.
     rollbackPending = true;
     button.disabled = true;
-    const question = `Deploy the latest main to ${target.name}? The service will restart.${restartWarning(target.name, view)}`;
+    const question = target.name === "home-proxy-gateway"
+      ? "Deploy the latest main to the gateway’s LAN dashboard? This replaces its web files and restarts the dashboard service."
+      : `Deploy the latest main to ${target.name}? The service will restart.${restartWarning(target.name, view)}`;
     askConfirmation(question, async (isConfirmed) => {
       if (!isConfirmed) {
         rollbackPending = false;
@@ -130,6 +134,9 @@ function deploymentDetails(target, isBusy, view) {
   const nodes = [
     row("Current", `${deploymentRevision(target.current)} · ${verifiedAgo(target.current && target.current.verified_at)}`),
   ];
+  if (target.name === "home-proxy-gateway") {
+    nodes.push(muted("Deploys the gateway’s LAN dashboard files."));
+  }
   if (canRollBack(target)) {
     nodes.push(row("Previous", `${deploymentRevision(target.previous)} · ${verifiedAgo(target.previous.verified_at)}`));
     nodes.push(deploymentRollbackButton(target, isBusy));

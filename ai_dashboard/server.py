@@ -28,7 +28,7 @@ from ai_dashboard.auth import InitDataError, verify_init_data
 from ai_dashboard.backups import BACKUPS, register_backups
 from ai_dashboard.clients import CLIENTS, register_clients
 from ai_dashboard.config import Settings
-from ai_dashboard.deployments import TARGETS, DeploymentService
+from ai_dashboard.deployments import DEPLOYMENT_TARGETS, DeploymentService
 from ai_dashboard.disk_history import record_forever
 from ai_dashboard.logs import read_logs, readable_units
 from ai_dashboard.maintenance import CleanupService
@@ -553,7 +553,7 @@ async def rollback_action(request: web.Request) -> web.Response:
         if (
             not isinstance(payload, dict)
             or set(payload) != {"target", "expected_commit"}
-            or payload["target"] not in TARGETS
+            or payload["target"] not in DEPLOYMENT_TARGETS
             or not isinstance(payload["expected_commit"], str)
             or not 7 <= len(payload["expected_commit"]) <= 64
         ):
@@ -585,7 +585,7 @@ async def deploy_action(request: web.Request) -> web.Response:
     if (
         not isinstance(payload, dict)
         or set(payload) != {"target"}
-        or payload["target"] not in TARGETS
+        or payload["target"] not in DEPLOYMENT_TARGETS
     ):
         return web.json_response(
             {"error": "Invalid deployment request"}, status=400, headers=_NO_STORE

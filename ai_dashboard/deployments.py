@@ -12,6 +12,7 @@ import time
 from datetime import datetime
 
 TARGETS = ("ai-coding-agent", "ai-pm-agent", "ai-ops-agent", "ai-dashboard")
+DEPLOYMENT_TARGETS = (*TARGETS, "home-proxy-gateway")
 DEPLOY_REF = "main"  # the only ref the dashboard deploys, like /ai_update
 BUSY = ("queued", "deploying", "rolling_back", "rollback_failed")
 NOT_INSTALLED = (
@@ -97,7 +98,7 @@ def deployment_state(result: dict) -> dict:
         }
     targets = []
     for target in result["targets"]:
-        if not isinstance(target, dict) or target.get("name") not in TARGETS:
+        if not isinstance(target, dict) or target.get("name") not in DEPLOYMENT_TARGETS:
             continue
         targets.append(
             {
@@ -184,7 +185,7 @@ class DeploymentService:
             self._remote = {
                 str(item["name"]): item
                 for item in targets
-                if isinstance(item, dict) and item.get("name") in TARGETS
+                if isinstance(item, dict) and item.get("name") in DEPLOYMENT_TARGETS
             }
         else:  # an older manager without "remote", or it failed: offer deploys
             self._remote = {}
