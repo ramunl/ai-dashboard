@@ -93,8 +93,9 @@ function planRepositoryNames(plan) {
   return (Array.isArray(plan.repositories) ? plan.repositories : []).map((repository) => repository.name);
 }
 
-function reviseButton() {
-  return workButton(isReviseOpen ? "Close note" : "Revise", "work:revise", "row-button work-secondary", () => {
+function reviseButton(needsRevision = false) {
+  const label = needsRevision ? "Revise plan" : "Revise";
+  return workButton(isReviseOpen ? "Close note" : label, "work:revise", needsRevision ? "row-button" : "row-button work-secondary", () => {
     isReviseOpen = !isReviseOpen;
     refresh();
   });
