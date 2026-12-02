@@ -1469,6 +1469,19 @@ test("an unapproved plan offers Approve and Cancel; Approve sends at once, only 
   assert.deepStrictEqual(page.bodies, [{ action: "approve_plan", args: {} }]);
 });
 
+test("a verification blocker replaces approval with a working revision action", async () => {
+  const plan = { ...PLAN, approved: false, approval_blocker: "Select a verification profile." };
+  const page = await openPage("/coding", codingWork({ pending_plan: plan }, queuedPost));
+  await sleep(60);
+  assert.match(workCardOf(page).textContent, /Needs revision/);
+  assert.match(workCardOf(page).textContent, /Select a verification profile/);
+  assert.deepStrictEqual(workButtons(page), ["Revise plan", "Cancel"]);
+  buttonNamed(page, "Revise plan").click();
+  await sleep(40);
+  assert.ok(workCardOf(page).querySelector("textarea"));
+  assert.deepStrictEqual(page.posts, []);
+});
+
 test("an approved plan runs only after a confirmation that names the cost", async () => {
   const page = await openPage("/coding", codingWork({ pending_branch: "feat/login",
     pending_plan: { id: "p", feature: "add login", revision: 2, approved: true } }, queuedPost));

@@ -52,15 +52,18 @@ function cancelButton(what) {
 function pendingRows(snapshot) {
   const plan = snapshot.pending_plan;
   if (plan) {
-    const state = plan.approved ? "approved" : "waiting for approval";
+    const blocker = plan.approval_blocker;
+    const state = blocker ? "Needs revision" : plan.approved ? "approved" : "waiting for approval";
     const rows = [row("Plan", `${plan.feature} · revision ${plan.revision}`), el("div", state, "card-note")];
+    if (blocker) rows.push(el("div", blocker, "card-note"));
     const names = planRepositoryNames(plan);
     // Project selection does not rebind a plan that was prepared elsewhere.
     const active = typeof plan.repository === "string" && plan.repository
       ? plan.repository : snapshot.project && snapshot.project.name;
     const isElsewhere = names.length > 0 && Boolean(active) && !names.includes(active);
     const buttons = [];
-    if (plan.approved) buttons.push(runButton(snapshot.pending_branch || "the approved plan"));
+    if (blocker) buttons.push(reviseButton(true));
+    else if (plan.approved) buttons.push(runButton(snapshot.pending_branch || "the approved plan"));
     else if (!isElsewhere) {
       buttons.push(workButton("Approve", "work:approve", "row-button",
         (button) => sendWork("work:approve", "approve_plan", {}, button)));
@@ -71,8 +74,10 @@ function pendingRows(snapshot) {
       const label = isElsewhere && names.length === 1 ? `Move to ${names[0]}` : "Split into tasks";
       buttons.push(splitButton(isElsewhere ? "row-button" : "row-button work-secondary", label, byMilestone));
     }
-    return [...rows, ...planScopeAdvice(plan), ...planDetails(plan),
-      workActions(...buttons, reviseButton(), cancelButton("the pending plan")), ...reviseRows()];
+    if (!blocker) buttons.push(reviseButton());
+    const details = blocker && Array.isArray(plan.steps) ? { ...plan, steps: plan.steps.filter(step => step !== blocker) } : plan;
+    return [...rows, ...planScopeAdvice(plan), ...planDetails(details),
+      workActions(...buttons, cancelButton("the pending plan")), ...reviseRows()];
   }
   if (snapshot.pending_branch) {
     return [row("Ready to run", snapshot.pending_branch),
