@@ -1482,6 +1482,22 @@ test("a verification blocker replaces approval with a working revision action", 
   assert.deepStrictEqual(page.posts, []);
 });
 
+test("a blocked split recommendation offers confirmation for the split only", async () => {
+  const plan = { ...PLAN, approved: false, approval_blocker: "No automated profile.",
+    can_split_milestones: true, scope_assessment: { recommend_split: true } };
+  const page = await openPage("/coding", codingWork({ pending_plan: plan }, queuedPost));
+  await sleep(60);
+  const advice = page.doc.querySelector(".plan-scope-advice").textContent;
+  assert.match(advice, /Revise plan/);
+  assert.match(advice, /confirm the split/);
+  assert.doesNotMatch(advice, /approving|confirm and run/i);
+  assert.deepStrictEqual(workButtons(page), ["Revise plan", "Split into tasks", "Cancel"]);
+  const asked = confirmWith(page, false);
+  buttonNamed(page, "Split into tasks").click();
+  assert.equal(asked.length, 1);
+  assert.deepStrictEqual(page.posts, []);
+});
+
 test("an approved plan runs only after a confirmation that names the cost", async () => {
   const page = await openPage("/coding", codingWork({ pending_branch: "feat/login",
     pending_plan: { id: "p", feature: "add login", revision: 2, approved: true } }, queuedPost));

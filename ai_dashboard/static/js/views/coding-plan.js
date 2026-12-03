@@ -53,11 +53,22 @@ function planScopeAdvice(plan, hasPlan = true) {
     }
     box.append(el("div", "Suggested milestones", "card-subtitle"), list);
   }
-  box.append(el("p", hasPlan
-    ? (plan.can_split_milestones === true
-      ? "Use Split into tasks to create ordered milestone tasks. Each is planned separately when it starts. Approving still runs the whole plan."
-      : "Use Revise to narrow this plan to one independently testable milestone. Approving still runs the whole plan.")
-    : "Use Cancel, then plan one independently testable milestone. Confirming still runs the whole change.", "card-note"));
+  let guidance;
+  if (!hasPlan) {
+    guidance = "Use Cancel, then plan one independently testable milestone. Confirming still runs the whole change.";
+  } else if (plan.approval_blocker) {
+    guidance = "Use Revise plan to address the verification requirement.";
+    if (!plan.approved && plan.can_split_milestones === true) {
+      guidance += " To plan the milestones separately, choose Split into tasks and confirm the split.";
+    }
+  } else if (plan.approved) {
+    guidance = "Confirm and run starts the whole plan.";
+  } else if (plan.can_split_milestones === true) {
+    guidance = "Use Split into tasks to create ordered milestone tasks. Each is planned separately when it starts.";
+  } else {
+    guidance = "Use Revise to narrow this plan to one independently testable milestone.";
+  }
+  box.append(el("p", guidance, "card-note"));
   return [box];
 }
 
