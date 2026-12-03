@@ -69,7 +69,7 @@ function deploymentRollbackButton(target, isBusy) {
 
 // Nothing to deploy when the running commit already is main on GitHub.
 function isUpToDate(target) {
-  return Boolean(target.latest && target.current && target.current.commit === target.latest
+  return Boolean(target.status !== "failed" && target.latest && target.current && target.current.commit === target.latest
     && (target.name !== "home-proxy-gateway" || target.current.ref !== "bootstrap"));
 }
 
@@ -81,7 +81,8 @@ function deploymentDeployRows(target, isBusy, view) {
 }
 
 function deploymentDeployButton(target, isBusy, view) {
-  const label = target.latest ? `Deploy latest main · ${target.latest.slice(0, 7)}` : "Deploy latest main";
+  const action = target.status === "failed" ? "Retry deployment" : "Deploy latest main";
+  const label = target.latest ? `${action} · ${target.latest.slice(0, 7)}` : action;
   const button = el("button", label, "action-button deploy-button");
   button.type = "button";
   button.disabled = isBusy || rollbackPending;
@@ -123,7 +124,7 @@ function deploymentSummary(target) {
   title.append(statusDot(deploymentStatus(target)), " ", target.name);
   const detail = target.status === "healthy"
     ? verifiedAgo(target.current && target.current.verified_at)
-    : target.status.replaceAll("_", " ");
+    : target.status === "failed" ? "Last deployment failed" : target.status.replaceAll("_", " ");
   const left = el("div");
   left.append(title, el("div", detail, "nav-detail"));
   summary.append(left, el("span", deploymentRevision(target.current), "deploy-revision"));

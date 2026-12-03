@@ -2004,11 +2004,12 @@ test("a todo with a task shows the task's status, which opens Tasks", async () =
   assert.strictEqual(page.dom.window.location.pathname, "/tasks");
 });
 
-test("Deploy latest main is offered only when main on GitHub differs from what runs", async () => {
+test("Deployments offer changes and allow retrying a failed deployment at the same commit", async () => {
   const targets = [
     { name: "ai-pm-agent", status: "healthy", current: { commit: "a".repeat(40), version: "v1" }, previous: null, latest: "a".repeat(40), latest_error: null },
     { name: "ai-ops-agent", status: "healthy", current: { commit: "b".repeat(40), version: "v1" }, previous: null, latest: "c".repeat(40), latest_error: null },
     { name: "ai-dashboard", status: "healthy", current: { commit: "d".repeat(40), version: "v1" }, previous: null, latest: null, latest_error: "Could not check GitHub" },
+    { name: "home-proxy-gateway", status: "failed", current: { commit: "e".repeat(40), ref: "main" }, latest: "e".repeat(40) },
   ];
   const page = await openPage("/ops", { respond: opsDeployments({ ok: true, targets }) });
   await sleep(60);
@@ -2017,6 +2018,7 @@ test("Deploy latest main is offered only when main on GitHub differs from what r
   assert.match(items[0].textContent, /Up to date with main\./);
   assert.strictEqual(items[1].querySelector("button.deploy-button").textContent, "Deploy latest main · ccccccc");
   assert.strictEqual(items[2].querySelector("button.deploy-button").textContent, "Deploy latest main");
+  assert.strictEqual(items[3].querySelector("button.deploy-button").textContent, "Retry deployment · eeeeeee");
   assert.match(page.doc.querySelector("main").textContent, /Could not check GitHub; deploying may change nothing\./);
 });
 
