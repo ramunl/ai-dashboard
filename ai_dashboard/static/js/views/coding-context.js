@@ -227,11 +227,10 @@ function contextCard(snapshot) {
 function contextRecoveryWarning(snapshot) {
   if (snapshot.context_recovery_pending !== true) return null;
   return wideCard("Context recovery",
-    statusText("warn", "The coding agent has pending context recovery. Approve or reject the pending decision below."));
+    statusText("warn", "The coding agent is checking saved run records. Queued work waits until recovery finishes."));
 }
 
-// Nodes for the Coding window: a warning line (when the agent asks for a
-// decision) followed by the Context card. Old snapshots yield only the empty
+// Nodes for the Coding window: a warning line during run recovery followed by the Context card. Old snapshots yield only the empty
 // card, so the window never breaks.
 function contextCards(snapshot) {
   const warning = contextRecoveryWarning(snapshot);

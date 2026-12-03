@@ -163,7 +163,8 @@ test("a null observed_at renders age unknown instead of a guess", async t => {
 test("context_recovery_pending surfaces a warning line", async t => {
   const p = await page(t, { context_recovery_pending: true, initiatives: [initiative()] });
   assert.match(p.w.document.body.textContent, /Context recovery/);
-  assert.match(p.w.document.body.textContent, /pending context recovery/);
+  assert.match(p.w.document.body.textContent, /Queued work waits until recovery finishes/);
+  assert.doesNotMatch(p.w.document.body.textContent, /approve or reject the pending decision/i);
 });
 
 test("inspect and link queue envelopes after confirmation", async t => {
