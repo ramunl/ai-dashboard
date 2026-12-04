@@ -54,8 +54,15 @@ function pendingRows(snapshot) {
   if (plan) {
     const blocker = plan.approval_blocker;
     const state = blocker ? "Needs revision" : plan.approved ? "approved" : "waiting for approval";
-    const rows = [row("Plan", `${plan.feature} · revision ${plan.revision}`), el("div", state, "card-note")];
-    if (blocker) rows.push(el("div", blocker, "card-note"));
+    const longRequest = typeof plan.feature === "string" && plan.feature.length > 200;
+    const heading = longRequest ? plan.repository || "Pending plan" : plan.feature;
+    const rows = [row("Plan", `${heading} · revision ${plan.revision}`), el("div", state, "card-note")];
+    if (blocker) rows.push(statusText("warn", blocker));
+    if (longRequest) {
+      const request = rememberDetails(el("details"), ["plan-request", plan.id, plan.revision]);
+      request.append(el("summary", "Full task request"), el("p", plan.feature));
+      rows.push(request);
+    }
     const names = planRepositoryNames(plan);
     // Project selection does not rebind a plan that was prepared elsewhere.
     const active = typeof plan.repository === "string" && plan.repository
