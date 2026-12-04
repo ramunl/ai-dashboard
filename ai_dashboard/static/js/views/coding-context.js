@@ -226,8 +226,26 @@ function contextCard(snapshot) {
 
 function contextRecoveryWarning(snapshot) {
   if (snapshot.context_recovery_pending !== true) return null;
-  return wideCard("Context recovery",
-    statusText("warn", "The coding agent is checking saved run records. Queued work waits until recovery finishes."));
+  const nodes = [statusText("warn", "The coding agent is checking saved run records. Queued work waits until recovery finishes.")];
+  if (Array.isArray(snapshot.recovery_review)) {
+    const button = (label, action, args, confirm = false) => {
+      const control = el("button", label, "row-button");
+      control.disabled = hasPendingActions();
+      control.onclick = () => {
+        const send = () => requestAction(action + (args.attempt || ""), action, args);
+        if (confirm) askConfirmation("Archive this attempt as failed? Queued work may start automatically when recovery finishes.", yes => { if (yes) send(); });
+        else send();
+      };
+      return control;
+    };
+    nodes.push(button("Review recovery", "review_recovery", {}));
+    for (const row of snapshot.recovery_review) {
+      nodes.push(muted(`Task ${row.task} · ${row.branch} · ${row.sha || "no recorded commit"} · ${row.rejected ? "push rejected" : row.stage}`));
+      nodes.push(button("Recheck GitHub", "recheck_recovery", { attempt: row.attempt }));
+      if (row.rejected) nodes.push(button("Record failed attempt", "record_failed_push", { attempt: row.attempt }, true));
+    }
+  }
+  return wideCard("Context recovery", ...nodes);
 }
 
 // Nodes for the Coding window: a warning line during run recovery followed by the Context card. Old snapshots yield only the empty
