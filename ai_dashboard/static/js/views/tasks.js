@@ -344,6 +344,12 @@ function contextV1Rows(status, task = {}) {
     nodes.push(el("div", text, "card-note context-blockers"));
   }
   const details = el("details", null, "context-details");
+  // Carry the disclosure across polling renders only while this card is visible.
+  if (task.id) {
+    details.dataset.contextTask = task.id;
+    details.open = Array.from(document.querySelectorAll("details[data-context-task][open]"))
+      .some(previous => previous.dataset.contextTask === details.dataset.contextTask);
+  }
   details.append(el("summary", "Context details"));
   const meta = [];
   if (typeof status.freshness === "string") meta.push(`freshness ${status.freshness}`);
