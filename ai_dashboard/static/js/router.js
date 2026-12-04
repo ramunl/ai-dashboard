@@ -38,7 +38,7 @@ function navigate(path) {
   const target = normalizePath(path);
   if (target === currentPath()) return;
   if (currentPath() === "pm" && !pmUi.busy) pmUi.editor = null;
-  history.pushState({ from: currentPath() }, "", "/" + target);
+  history.pushState({ from: currentPath() + location.search }, "", "/" + target);
   show();
 }
 
@@ -55,7 +55,7 @@ function goBack() {
     pmCloseEditor();
     return;
   }
-  const parent = parentOf(currentPath());
+  const parent = document.querySelector(".task-group-back")?.dataset.parentPath || parentOf(currentPath());
   if (!(history.state && history.state.from === parent)) {
     showInPlace(parent);
     return;

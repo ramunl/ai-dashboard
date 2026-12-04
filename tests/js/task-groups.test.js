@@ -81,3 +81,21 @@ test("legacy titles, singleton moves and independent groups do not merge by titl
   assert.equal(p.doc.querySelectorAll(".task").length, 4);
   assert.match(p.doc.body.textContent, /Moved/);
 });
+
+for (const legacy of [false, true]) {
+  test(`nested milestone occupies its original slot and Back returns to parent (legacy=${legacy})`, async t => {
+    const nested = children.map(c => ({ ...c, group: "inner",
+      group_title: legacy ? "Ship feature" : "Backend",
+      group_path: legacy ? [] : [{ group: "outer", title: "Ship feature", part: 1, parts: 2 }],
+    }));
+    const p = await page(t, [{ ...children[0], id: "outer-b", group: "outer", after: "b" }, ...nested]);
+    assert.equal(p.doc.querySelectorAll(".task-group-link").length, 1);
+    p.doc.querySelector(".task-group-link").click(); await tick();
+    assert.equal(p.doc.querySelectorAll(".task").length, 2);
+    assert.doesNotMatch(p.doc.querySelector("#view").textContent, /not in this list/);
+    p.doc.querySelector(".task-group-link").click(); await tick();
+    assert.equal(p.doc.querySelectorAll(".task-title").length, 2);
+    p.back(); await tick();
+    assert.equal(new URLSearchParams(p.w.location.search).get("group"), "outer");
+  });
+}
