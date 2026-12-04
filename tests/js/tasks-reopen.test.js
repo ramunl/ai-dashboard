@@ -288,3 +288,10 @@ test("missing historical models remain unknown and model text is escaped", async
   await p.refresh();
   assert.ok(p.w.document.body.textContent.includes("AI model history not recorded."));
 });
+
+test("stopped task shows its cause alongside the PR outcome", async t => {
+  const p = await page(t, [{ ...task, stage: "stopped", stop_reason: "Insufficient balance.",
+    note: "the run ended without a pull request; GitHub confirmed none" }]);
+  assert.match(p.w.document.querySelector(".task").textContent, /Stop reason: Insufficient balance\./);
+  assert.match(p.w.document.querySelector(".task").textContent, /GitHub confirmed none/);
+});

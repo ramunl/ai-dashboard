@@ -245,7 +245,7 @@ function taskMeta(task) {
   if (taskProgress.closed.includes(task.id)) parts.push("todo closed");
   if (task.autopilot) parts.push("autopilot");
   if (task.waiting_for) parts.push(`starts after: ${task.waiting_for}`);
-  if (task.note) parts.push(task.note);
+  if (task.note && (task.stage !== "stopped" || task.stop_reason || task.note.includes("GitHub confirmed none"))) parts.push(task.note);
   if (task.todo) parts.push(`from todo ${task.todo.split(":")[0]}`);
   const meta = el("div", null, "task-meta");
   meta.append(parts.join(" · "));
@@ -545,7 +545,11 @@ function taskRow(task, runProgress) {
   const node = el("article", null, "task");
   const badge = el("span", status.label, "task-status");
   badge.dataset.tone = status.tone;
-  node.append(el("div", task.title, "task-title"), badge, taskMeta(task), taskAiInfo(task),
+  node.append(el("div", task.title, "task-title"), badge,
+    ...(task.stage === "stopped" || (task.stage === "ended" && task.stop_reason)
+      ? [el("div", "Stop reason: " + (task.stop_reason || (task.note && !task.note.includes("GitHub confirmed none") ? task.note : "No cause was recorded.")), "task-meta")]
+      : []),
+    taskMeta(task), taskAiInfo(task),
     ...progressNodes, ...taskContext(task),
     ...(task.blockage_resolved === true ? [muted("Blockage resolved: merged PR verified with newer default-branch CI. Original CI history preserved.")] : []),
     ...taskActions(task));
