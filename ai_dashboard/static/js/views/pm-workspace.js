@@ -106,6 +106,7 @@ function pmTaskRow(item) {
   check.setAttribute("aria-label", `${check.checked ? "Reopen" : "Mark done"}: ${item.text}`);
   check.addEventListener("change", () => pmSend({ action: "update", id: item.id, status: check.checked ? "done" : "open", project: pmUi.workspace.project, revision: pmUi.workspace.revision }));
   entry.append(check, pmButton(item.text, () => { pmUi.editor = { ...item, revision: pmUi.workspace.revision, project: pmUi.workspace.project }; pmPaint(); }, "pm-task-title"));
+  if (item.feature) entry.append(muted(item.feature));
   const priorityKey = Object.prototype.hasOwnProperty.call(PM_PRIORITIES, item.priority) ? item.priority : "unknown";
   const priority = el("span", null, "pm-priority");
   priority.dataset.priority = priorityKey;
@@ -212,15 +213,24 @@ function pmEditor() {
     form.append(pmField("Todo text", text), pmSelect("Priority", PM_PRIORITIES, draft.priority, v => { draft.priority = v; }),
       pmSelect("Type", pmTypeChoices(draft.type), draft.type || "", v => { draft.type = v || undefined; }),
       pmSelect("Status", PM_STATUSES, draft.status, v => { draft.status = v; }));
+    const features = pmUi.workspace.features || [];
+    if (features.length) form.append(pmSelect("Feature", Object.fromEntries([["", "None"], ...features.map(name => [name, name])]), draft.feature || "", v => { draft.feature = v; }));
+    if (draft.planning_context) form.append(muted(draft.planning_context));
     form.addEventListener("submit", event => {
       event.preventDefault();
       const payload = { action: draft.isNew ? "add" : "update", id: draft.id, project: draft.project, revision: draft.revision, text: draft.text.replace(/\s*[\r\n]+\s*/g, " ").trim(), priority: draft.priority, status: draft.status };
+      if (features.length) payload.feature = draft.feature || "";
       if (draft.type) payload.type = draft.type;  // unset: omitted, so the PM keeps what it has
       pmSend(payload, true);
     });
     // Make task: hand the todo to the Tasks window, which asks for the repository.
     if (!draft.isNew && draft.status !== "done") form.append(pmButton("Make task", () => {
-      taskDraft = { text: draft.text, todo: `${draft.project}:${draft.id}` };
+      const saved = pmUi.workspace.items.find(item => item.id === draft.id);
+      if (!saved) return showAlert("Refresh the todo list before making a task.");
+      if ((saved.feature || "") !== (draft.feature || "")) return showAlert("Save the feature selection before making a task.");
+      const text = [draft.text, saved.planning_context].filter(Boolean).join("\n");
+      if (saved.planning_context && text.length > WORK_TEXT_LIMIT) return showAlert("Shorten the todo or its context before making a task.");
+      taskDraft = { text, todo: `${draft.project}:${draft.id}` };
       navigate("tasks");
     }));
     if (!draft.isNew) form.append(pmButton("Delete todo", () => {
