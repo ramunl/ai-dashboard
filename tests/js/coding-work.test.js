@@ -178,3 +178,15 @@ test("the Now card uses the current busy state and requires a valid stop token",
     assert.equal(stop(), undefined);
   }
 });
+
+test("long plan request stays collapsed with the revision reason visible", async t => {
+  const feature = "Original request with milestone context. ".repeat(20);
+  const blocker = "Name the repository in a verification step.";
+  const p = await page(t, { path: "coding", snapshot: codingSnapshot({ running: null,
+    pending_plan: { id: "p", revision: 1, feature, repository: "repo", approval_blocker: blocker } }) });
+  const request = [...p.w.document.querySelectorAll("details")]
+    .find(node => node.querySelector("summary")?.textContent === "Full task request");
+  assert.equal(request.open, false);
+  assert.equal(request.querySelector("p").textContent, feature);
+  assert.ok(request.previousElementSibling.textContent.includes(blocker));
+});
