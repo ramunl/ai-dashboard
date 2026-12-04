@@ -507,7 +507,7 @@ function taskActions(task) {
   }
   if (isTaskQueuedToStart(task)) actions.push(cancelTaskStartButton(task));
   else if (canStartTask(task)) actions.push(startTaskButton(task));
-  if (["todo", "stopped", "pr", "done", "blocked", "ops_required"].includes(task.stage)) {
+  if (["todo", "stopped", "ended", "pr", "done", "blocked", "ops_required"].includes(task.stage)) {
     const key = `task:remove:${task.id}`;
     actions.push(taskButton("Remove", key, "row-button work-secondary", (button) => {
       button.disabled = true;

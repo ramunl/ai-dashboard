@@ -2066,7 +2066,13 @@ test("a run that ended unseen shows Run ended, not PR open", async () => {
   await sleep(60);
   assert.deepStrictEqual(taskStatuses(page), ["Run ended"]);
   assert.match(taskRows(page)[0].textContent, /checking GitHub for a pull request/);
-  assert.strictEqual(taskRows(page)[0].querySelector("button"), null);
+  const remove = taskRows(page)[0].querySelector("button");
+  assert.strictEqual(remove.textContent, "Remove");
+  const asked = confirmWith(page, true);
+  remove.click();
+  await sleep(60);
+  assert.match(asked[0], /Remove the task "split server.py"/);
+  assert.deepStrictEqual(page.bodies, [{ action: "remove_task", args: { task: ended.id } }]);
 });
 
 // ---------------------------------------------------------------- worker
