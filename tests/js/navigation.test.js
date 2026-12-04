@@ -1933,7 +1933,7 @@ test("Make task in a todo opens a repository choice in Tasks and sends the todo 
 test("Make task previews the feature handoff together with the todo", async () => {
   const page = await openPage("/pm", tasksServer({ tasks: [], sent: 0 }));
   await sleep(70);
-  page.dom.window.eval('pmUi.workspace.items.find(item => item.text === "Normal task").planning_context = "Feature handoff [Routing]: PR 12 merged"');
+  page.dom.window.eval('pmUi.workspace = JSON.parse(JSON.stringify(pmUi.workspace)); pmUi.workspace.items.find(item => item.text === "Normal task").planning_context = "Feature handoff [Routing]: PR 12 merged"');
   buttonNamed(page, "Normal task").click();
   buttonNamed(page, "Make task").click();
   await sleep(70);
