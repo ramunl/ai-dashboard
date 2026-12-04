@@ -631,7 +631,9 @@ function tasksPage(view) {
     return { ...page, nodes: [card("Tasks", muted("Update the coding agent to keep tasks here."))] };
   }
   const items = taskListItems(tasks);
-  const waiting = items.filter(item => (item.subtasks || [item.task]).some(task => ["planned", "proposed"].includes(task.stage))).length;
+  const needsReview = item => item.subtasks ? item.subtasks.some(needsReview)
+    : ["planned", "proposed"].includes((item.task || item).stage);
+  const waiting = items.filter(needsReview).length;
   page.subtitle = `${items.length} task${items.length === 1 ? "" : "s"}${waiting ? ` · ${waiting} need${waiting === 1 ? "s" : ""} you` : ""}`;
   if (taskPlanner) page.subtitle += ` · planner ${taskPlanner}`;
   const nodes = taskDraft && setup ? [makeTaskCard(setup), tasksCard(tasks, runProgress)] : [tasksCard(tasks, runProgress)];
