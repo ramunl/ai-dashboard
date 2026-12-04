@@ -202,3 +202,22 @@ test("real dependency invalidation still warns even on an old capture", async t 
   assert.match(row.textContent, /Predecessor changed/);
   assert.equal(row.querySelector(".context-status .task-status").dataset.tone, "attention");
 });
+
+test("context stays open through refreshes and resets when its card is reopened", async t => {
+  const first = task(context());
+  const other = task(context(), { id: "another" });
+  const p = await page(t, [first, other]);
+  const details = () => p.w.document.querySelectorAll("details.context-details");
+  details()[0].open = true;
+  await p.refresh();
+  assert.deepEqual(Array.from(details(), d => d.open), [true, false]);
+  details()[0].open = false;
+  await p.refresh();
+  assert.equal(details()[0].open, false);
+  details()[0].open = true;
+  p.tasks = [];
+  await p.refresh();
+  p.tasks = [first, other];
+  await p.refresh();
+  assert.deepEqual(Array.from(details(), d => d.open), [false, false]);
+});
