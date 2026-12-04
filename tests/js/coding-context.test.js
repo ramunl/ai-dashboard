@@ -252,3 +252,21 @@ test("navigation cancels an in-flight context confirmation", async t => {
   assert.equal(p.posts.length, 0);
   assert.equal(p.w.location.pathname, "/tasks");
 });
+
+test("failed attempt recovery requires evidence and owner confirmation", async t => {
+  const attempt = "b".repeat(32);
+  const p = await page(t, { context_recovery_pending: true, recovery_review: [
+    { attempt, task: "task6", branch: "feature/example", sha: "a".repeat(40), stage: "crash", rejected: false }
+  ] });
+  assert.ok(p.button("Review recovery"));
+  assert.ok(p.button("Recheck GitHub"));
+  assert.equal(p.button("Record failed attempt"), undefined);
+  p.snapshot.recovery_review[0].rejected = true;
+  await p.refresh();
+  p.button("Record failed attempt").click();
+  assert.equal(p.posts.length, 0);
+  p.confirmations[0].callback(true);
+  await tick();
+  assert.equal(p.posts[0].action, "record_failed_push");
+  assert.equal(p.posts[0].args.attempt, attempt);
+});
