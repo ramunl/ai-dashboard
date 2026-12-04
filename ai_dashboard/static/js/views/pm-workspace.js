@@ -106,7 +106,8 @@ function pmTaskRow(item) {
   check.setAttribute("aria-label", `${check.checked ? "Reopen" : "Mark done"}: ${item.text}`);
   check.addEventListener("change", () => pmSend({ action: "update", id: item.id, status: check.checked ? "done" : "open", project: pmUi.workspace.project, revision: pmUi.workspace.revision }));
   entry.append(check, pmButton(item.text, () => { pmUi.editor = { ...item, revision: pmUi.workspace.revision, project: pmUi.workspace.project }; pmPaint(); }, "pm-task-title"));
-  if (item.feature) entry.append(muted(item.feature));
+  const metadata = el("div", null, "pm-task-metadata");
+  if (item.feature) metadata.append(muted(item.feature));
   const priorityKey = Object.prototype.hasOwnProperty.call(PM_PRIORITIES, item.priority) ? item.priority : "unknown";
   const priority = el("span", null, "pm-priority");
   priority.dataset.priority = priorityKey;
@@ -117,7 +118,7 @@ function pmTaskRow(item) {
   priority.setAttribute("aria-label", priorityLabel);
   priority.title = priorityLabel;
   priority.append(dot);
-  entry.append(priority);
+  metadata.append(priority);
   // Icons keep rows compact; accessible names and tooltips retain their meaning.
   const typeKey = Object.hasOwn(PM_TYPES, item.type) ? item.type : "unknown";
   const typeLabel = typeKey === "unknown" ? "Unknown type" : PM_TYPES[typeKey];
@@ -126,10 +127,11 @@ function pmTaskRow(item) {
   type.setAttribute("aria-label", typeLabel);
   type.title = typeLabel;
   type.dataset.type = typeKey;
-  entry.append(type);
-  if (PM_SHOWN_STATUSES.includes(item.status)) entry.append(el("span", PM_STATUSES[item.status], "pm-status"));
+  metadata.append(type);
+  if (PM_SHOWN_STATUSES.includes(item.status)) metadata.append(el("span", PM_STATUSES[item.status], "pm-status"));
   const taskBadge = pmTaskBadge(item);
-  if (taskBadge) entry.append(taskBadge);
+  if (taskBadge) metadata.append(taskBadge);
+  entry.append(metadata);
   return entry;
 }
 
